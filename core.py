@@ -1,49 +1,36 @@
 import time
-import threading
-from typing import Callable, Optional
+import pyautogui
 
-class FastClickEngine:
-    """High-performance click timing engine with low-jitter interval control."""
+def validate_interval(value):
+    """Ensures click interval is a non-negative float."""
+    try:
+        val = float(value)
+        return val if val >= 0 else 0.1
+    except (ValueError, TypeError):
+        return 0.1
 
-    def __init__(self, click_action: Callable[[], None], interval: float = 0.01):
-        self.click_action = click_action
-        self.interval = max(0.001, interval)
-        self._running = False
-        self._thread: Optional[threading.Thread] = None
-        self._clicks_count = 0
+def run_autoclicker(interval, iterations):
+    """
+    Main processing loop with input validation.
+    Executes clicks based on sanitized parameters.
+    """
+    # Sanitize inputs before loop execution
+    safe_interval = validate_interval(interval)
+    safe_iterations = int(iterations) if str(iterations).isdigit() else 10
 
-    def start(self) -> None:
-        """Start the click execution loop in a background thread."""
-        if self._running:
-            return
-        self._running = True
-        self._clicks_count = 0
-        self._thread = threading.Thread(target=self._run_loop, daemon=True)
-        self._thread.start()
+    print(f"Starting autoclicker: {safe_iterations} iterations at {safe_interval}s")
 
-    def stop(self) -> None:
-        """Stop the click execution thread."""
-        self._running = False
-        if self._thread and self._thread.is_alive():
-            self._thread.join(timeout=1.0)
+    for i in range(safe_iterations):
+        try:
+            pyautogui.click()
+            time.sleep(safe_interval)
+        except pyautogui.FailSafeException:
+            print("Fail-safe triggered. Stopping.")
+            break
+        except Exception as e:
+            print(f"Processing error at iteration {i}: {e}")
+            break
 
-    def _run_loop(self) -> None:
-        """Optimized execution loop using perf_counter to minimize drift."""
-        next_time = time.perf_counter()
-        
-        while self._running:
-            now = time.perf_counter()
-            if now >= next_time:
-                self.click_action()
-                self._clicks_count += 1
-                # Prevent cumulative timing drift by adding to target schedule
-                next_time += self.interval
-            else:
-                sleep_time = next_time - now
-                # Use hybrid sleep/spin for low latency without high CPU spike
-                if sleep_time > 0.002:
-                    time.sleep(sleep_time - 0.001)
-
-    @property
-    def clicks_count(self) -> int:
-        return self._clicks_count
+if __name__ == "__main__":
+    # Example invocation with raw inputs
+    run_autoclicker(interval="0.5", iterations="5")
