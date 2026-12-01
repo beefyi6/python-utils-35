@@ -1,32 +1,40 @@
-import sys
+import platform
 
-# Configuration constants for autoclicker
-MIN_INTERVAL = 0.01
+# Default click interval in seconds
+DEFAULT_INTERVAL = 0.1
+
+# Mouse button identifiers
+LEFT_BUTTON = 'left'
+RIGHT_BUTTON = 'right'
+MIDDLE_BUTTON = 'middle'
+
+# Supported operating systems
+OS_WINDOWS = 'Windows'
+OS_MACOS = 'Darwin'
+OS_LINUX = 'Linux'
+
+# Configuration constraints
+MIN_INTERVAL = 0.001
 MAX_INTERVAL = 60.0
-DEFAULT_BUTTON = 'left'
-ALLOWED_BUTTONS = ['left', 'right', 'middle']
 
-def validate_inputs(interval, button):
-    """
-    Validates processing parameters against defined constraints.
-    """
-    if not isinstance(interval, (int, float)):
-        raise ValueError(f"Interval must be numeric, got {type(interval).__name__}")
-    
-    if not (MIN_INTERVAL <= interval <= MAX_INTERVAL):
-        raise ValueError(f"Interval out of bounds: {interval}")
-    
-    if button not in ALLOWED_BUTTONS:
-        raise ValueError(f"Invalid button: {button}. Use {ALLOWED_BUTTONS}")
+# Screen resolution bounds placeholders
+DEFAULT_SCREEN_WIDTH = 1920
+DEFAULT_SCREEN_HEIGHT = 1080
 
-def run_processing_loop(click_count, interval, button):
-    """
-    Main processing loop with parameter validation.
-    """
-    try:
-        validate_inputs(interval, button)
-        for i in range(click_count):
-            print(f"Clicking {button} button at {interval}s interval")
-    except ValueError as e:
-        print(f"Validation error in processing loop: {e}", file=sys.stderr)
-        sys.exit(1)
+# Click event types
+SINGLE_CLICK = 'single'
+DOUBLE_CLICK = 'double'
+
+# Current platform identifier
+CURRENT_OS = platform.system()
+
+# Global key mapping for emergency stop
+EMERGENCY_STOP_KEY = 'f9'
+
+# Serialization settings
+CONFIG_FILE_PATH = 'autoclicker_config.json'
+ENCODING = 'utf-8'
+
+def get_valid_buttons():
+    """Return list of supported mouse buttons."""
+    return [LEFT_BUTTON, RIGHT_BUTTON, MIDDLE_BUTTON]
