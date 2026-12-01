@@ -1,28 +1,35 @@
 class AutoclickerError(Exception):
-    """Base exception class for the autoclicker."""
+    """Base exception for the autoclicker module."""
     pass
 
-class ClickExecutionError(AutoclickerError):
-    """Raised when the click simulation fails."""
-    pass
-
-class HardwareAbstractionError(AutoclickerError):
-    """Raised when low-level driver interaction fails."""
-    pass
-
-class ConfigurationError(AutoclickerError):
-    """Raised for invalid user-defined settings."""
-    pass
-
-def handle_exception(exc: Exception) -> None:
-    """Standardized logging wrapper for exceptions."""
-    if isinstance(exc, AutoclickerError):
-        print(f"[CRITICAL] {type(exc).__name__}: {exc}")
-    else:
-        print(f"[UNEXPECTED] {exc}")
-
-class PerformanceBottleneckError(AutoclickerError):
-    """Raised when click interval exceeds processing latency."""
-    def __init__(self, interval: float, latency: float):
-        self.message = f"Interval {interval}s shorter than latency {latency}s"
+class PerformanceThresholdExceeded(AutoclickerError):
+    """Raised when click frequency exceeds safe CPU limits."""
+    def __init__(self, frequency, threshold):
+        self.message = f"Frequency {frequency}Hz exceeds limit {threshold}Hz"
         super().__init__(self.message)
+
+class HardwareInteractionError(AutoclickerError):
+    """Raised during mouse or keyboard driver failures."""
+    pass
+
+class ConfigurationValidationError(AutoclickerError):
+    """Raised when input parameters are logically inconsistent."""
+    pass
+
+class ResourceLockError(AutoclickerError):
+    """Raised when input devices are locked by system."""
+    pass
+
+def raise_if_unsafe(frequency: float, max_hz: float):
+    """Validates click frequency to prevent CPU thrashing."""
+    if frequency > max_hz:
+        raise PerformanceThresholdExceeded(frequency, max_hz)
+
+def handle_device_error(func):
+    """Decorator for wrapping driver-level exceptions."""
+    def wrapper(*args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+        except Exception as e:
+            raise HardwareInteractionError(f"Failed during execution: {str(e)}") from e
+    return wrapper
