@@ -1,19 +1,17 @@
 import json
 import os
-from typing import Any, Dict
 
 DEFAULT_CONFIG = {
-    "interval": 0.1,
+    "click_interval": 0.1,
     "button": "left",
-    "repeat": 0,
-    "hotkey": "f6"
+    "hotkey": "f6",
+    "repeat": True
 }
 
-def load_config(filepath: str = "config.json") -> Dict[str, Any]:
-    """
-    Loads configuration from JSON file or returns defaults.
-    """
+def load_config(filepath: str = "config.json") -> dict:
+    """Loads configuration from file or returns defaults."""
     if not os.path.exists(filepath):
+        save_config(DEFAULT_CONFIG, filepath)
         return DEFAULT_CONFIG
 
     try:
@@ -24,10 +22,8 @@ def load_config(filepath: str = "config.json") -> Dict[str, Any]:
     except (json.JSONDecodeError, IOError):
         return DEFAULT_CONFIG
 
-def save_config(config: Dict[str, Any], filepath: str = "config.json") -> None:
-    """
-    Persists configuration dictionary to a JSON file.
-    """
+def save_config(config: dict, filepath: str = "config.json") -> None:
+    """Persists configuration to a JSON file."""
     try:
         with open(filepath, "w") as f:
             json.dump(config, f, indent=4)
