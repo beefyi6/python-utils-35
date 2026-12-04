@@ -1,34 +1,32 @@
-import logging
-import pyautogui
-from typing import Tuple, Optional
+import random
+import time
+from typing import Tuple
 
-# Configure logging for autoclicker runtime
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger('python-utils-35')
 
-def safe_click(x: int, y: int) -> bool:
-    """Performs a click with screen boundary validation."""
-    try:
-        screen_width, screen_height = pyautogui.size()
-        
-        if not (0 <= x < screen_width and 0 <= y < screen_height):
-            logger.error(f"Coordinates ({x}, {y}) outside screen bounds.")
-            return False
-            
-        pyautogui.click(x, y)
-        return True
-    except pyautogui.FailSafeException:
-        logger.critical("Fail-safe triggered by user. Exiting.")
-        return False
-    except Exception as e:
-        logger.error(f"Unexpected error during click: {e}")
-        return False
+def get_random_delay(base_interval: float, variance: float = 0.15) -> float:
+    """Calculate a randomized delay around a base interval to simulate human clicking."""
+    min_delay = max(0.001, base_interval * (1.0 - variance))
+    max_delay = base_interval * (1.0 + variance)
+    return random.uniform(min_delay, max_delay)
 
-def get_validated_coords(x: any, y: any) -> Optional[Tuple[int, int]]:
-    """Converts and validates user input for screen coordinates."""
-    try:
-        int_x, int_y = int(x), int(y)
-        return (int_x, int_y)
-    except (ValueError, TypeError):
-        logger.warning(f"Invalid coordinate format: {x}, {y}")
-        return None
+
+def sleep_with_jitter(base_interval: float, variance: float = 0.15) -> None:
+    """Pause execution for a randomized interval to humanize clicking speed."""
+    delay = get_random_delay(base_interval, variance)
+    time.sleep(delay)
+
+
+def cps_to_interval(cps: float) -> float:
+    """Convert target clicks per second (CPS) into seconds per click."""
+    if cps <= 0:
+        raise ValueError("Clicks per second must be greater than zero.")
+    return 1.0 / cps
+
+
+def randomize_coordinates(x: int, y: int, radius: int = 3) -> Tuple[int, int]:
+    """Apply a small offset to target screen coordinates to evade pixel-perfect detection."""
+    if radius <= 0:
+        return x, y
+    offset_x = random.randint(-radius, radius)
+    offset_y = random.randint(-radius, radius)
+    return x + offset_x, y + offset_y
