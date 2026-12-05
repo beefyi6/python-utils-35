@@ -1,29 +1,31 @@
 import time
-import logging
+import pyautogui
+from typing import Tuple
 
-def run_click_loop(click_interval, max_clicks):
-    """
-    Executes the clicking logic with input validation.
-    """
-    if not isinstance(click_interval, (int, float)) or click_interval < 0.01:
-        raise ValueError("Interval must be a number >= 0.01 seconds")
-        
-    if not isinstance(max_clicks, int) or max_clicks < 1:
-        raise ValueError("Max clicks must be a positive integer")
+def move_and_click(x: int, y: int, button: str = 'left', delay: float = 0.1) -> None:
+    """Move mouse to coordinates and perform a click action."""
+    pyautogui.moveTo(x, y)
+    time.sleep(delay)
+    pyautogui.click(button=button)
 
-    logging.info(f"Starting clicker: {max_clicks} clicks at {click_interval}s interval")
-    
-    try:
-        for i in range(max_clicks):
-            # Perform mouse click logic here
-            time.sleep(click_interval)
-            logging.debug(f"Click {i+1} performed")
-    except KeyboardInterrupt:
-        logging.info("Process interrupted by user")
-    finally:
-        logging.info("Clicking cycle completed")
+def perform_drag(start: Tuple[int, int], end: Tuple[int, int], duration: float = 0.5) -> None:
+    """Execute a drag operation from start to end coordinates."""
+    pyautogui.moveTo(start[0], start[1])
+    pyautogui.dragTo(end[0], end[1], duration=duration, button='left')
 
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    # Example usage with validated parameters
-    run_click_loop(0.5, 10)
+def wait_for_cooldown(seconds: float) -> None:
+    """Standardized delay for autoclicker operations."""
+    if seconds > 0:
+        time.sleep(seconds)
+
+def get_screen_center() -> Tuple[int, int]:
+    """Retrieve the current screen center coordinates."""
+    width, height = pyautogui.size()
+    return (width // 2, height // 2)
+
+def safety_break(threshold: float = 0.05) -> None:
+    """Emergency pause if mouse moves unexpectedly."""
+    initial_pos = pyautogui.position()
+    time.sleep(threshold)
+    if pyautogui.position() != initial_pos:
+        raise InterruptedError("Mouse movement detected during locked operation")
