@@ -1,47 +1,52 @@
-import functools
-import logging
 import time
-from typing import Any, Callable, Tuple, Type, TypeVar
+from typing import Dict, Any, Optional, Tuple
 
-T = TypeVar("T")
-logger = logging.getLogger(__name__)
+ALLOWED_BUTTONS = {"left", "right", "middle"}
 
 
-def retry_network_op(
-    max_retries: int = 3,
-    delay: float = 1.0,
-    backoff_factor: float = 2.0,
-    allowed_exceptions: Tuple[Type[BaseException], ...] = (Exception,),
-) -> Callable[[Callable[..., T]], Callable[..., T]]:
-    """Decorator to retry network requests with exponential backoff."""
+def validate_click_params(params: Dict[str, Any]) -> Dict[str, Any]:
+    """Validate and sanitize autoclicker loop configuration parameters."""
+    interval = params.get("interval", 0.1)
+    if not isinstance(interval, (int, float)) or interval <= 0:
+        raise ValueError("Interval must be a positive number of seconds.")
 
-    def decorator(func: Callable[..., T]) -> Callable[..., T]:
-        @functools.wraps(func)
-        def wrapper(*args: Any, **kwargs: Any) -> T:
-            current_delay = delay
-            for attempt in range(1, max_retries + 1):
-                try:
-                    return func(*args, **kwargs)
-                except allowed_exceptions as err:
-                    if attempt == max_retries:
-                        logger.error(
-                            "Network request '%s' failed after %d retries: %s",
-                            func.__name__,
-                            max_retries,
-                            err,
-                        )
-                        raise
-                    logger.warning(
-                        "Attempt %d/%d for '%s' failed (%s). Retrying in %.1fs...",
-                        attempt,
-                        max_retries,
-                        err,
-                        current_delay,
-                    )
-                    time.sleep(current_delay)
-                    current_delay *= backoff_factor
-            raise RuntimeError("Retry limit reached unexpectedly")
+    clicks = params.get("clicks", 0)
+    if not isinstance(clicks, int) or clicks < 0:
+        raise ValueError("Clicks count must be a non-negative integer.")
 
-        return wrapper
+    button = str(params.get("button", "left")).lower()
+    if button not in ALLOWED_BUTTONS:
+        raise ValueError(f"Invalid button '{button}'. Allowed: {ALLOWED_BUTTONS}")
 
-    return decorator
+    coords = params.get("coords")
+    if coords is not None:
+        if not (isinstance(coords, (tuple, list)) and len(coords) == 2):
+            raise ValueError("Coordinates must be a tuple or list of (x, y).")
+        x, y = coords
+        if not (isinstance(x, int) and isinstance(y, int) and x >= 0 and y >= 0):
+            raise ValueError("Coordinates (x, y) must be non-negative integers.")
+
+    return {
+        "interval": float(interval),
+        "clicks": clicks,
+        "button": button,
+        "coords": tuple(coords) if coords else None
+    }
+
+
+def run_click_loop(config: Dict[str, Any], click_handler=None) -> int:
+    """Executes the main autoclicker processing loop using validated input."""
+    validated = validate_click_params(config)
+    interval = validated["interval"]
+    max_clicks = validated["clicks"]
+    button = validated["button"]
+    coords = validated["coords"]
+
+    completed_clicks = 0
+    while max_clicks == 0 or completed_clicks < max_clicks:
+        if click_handler:
+            click_handler(button, coords)
+        completed_clicks += 1
+        time.sleep(interval)
+
+    return completed_clicks
