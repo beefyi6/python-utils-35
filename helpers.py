@@ -1,32 +1,41 @@
-import random
 import time
-from typing import Tuple
+import urllib.error
+import urllib.request
+import logging
+from typing import Callable, Any, Tuple, Type
+
+logger = logging.getLogger(__name__)
+
+def retry_network_op(
+    max_retries: int = 3,
+    backoff_factor: float = 1.5,
+    exceptions: Tuple[Type[BaseException], ...] = (urllib.error.URLError, TimeoutError, ConnectionError)
+) -> Callable:
+    """Decorator to retry network calls with exponential backoff for autoclicker remote configs."""
+    def decorator(func: Callable) -> Callable:
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            retries = 0
+            delay = 1.0
+            while retries < max_retries:
+                try:
+                    return func(*args, **kwargs)
+                except exceptions as err:
+                    retries += 1
+                    if retries >= max_retries:
+                        logger.error(f"Operation {func.__name__} failed after {max_retries} attempts: {err}")
+                        raise
+                    logger.warning(
+                        f"Network issue in {func.__name__} ({err}). Retrying in {delay:.1f}s ({retries}/{max_retries})..."
+                    )
+                    time.sleep(delay)
+                    delay *= backoff_factor
+        return wrapper
+    return decorator
 
 
-def get_random_delay(base_interval: float, variance: float = 0.15) -> float:
-    """Calculate a randomized delay around a base interval to simulate human clicking."""
-    min_delay = max(0.001, base_interval * (1.0 - variance))
-    max_delay = base_interval * (1.0 + variance)
-    return random.uniform(min_delay, max_delay)
-
-
-def sleep_with_jitter(base_interval: float, variance: float = 0.15) -> None:
-    """Pause execution for a randomized interval to humanize clicking speed."""
-    delay = get_random_delay(base_interval, variance)
-    time.sleep(delay)
-
-
-def cps_to_interval(cps: float) -> float:
-    """Convert target clicks per second (CPS) into seconds per click."""
-    if cps <= 0:
-        raise ValueError("Clicks per second must be greater than zero.")
-    return 1.0 / cps
-
-
-def randomize_coordinates(x: int, y: int, radius: int = 3) -> Tuple[int, int]:
-    """Apply a small offset to target screen coordinates to evade pixel-perfect detection."""
-    if radius <= 0:
-        return x, y
-    offset_x = random.randint(-radius, radius)
-    offset_y = random.randint(-radius, radius)
-    return x + offset_x, y + offset_y
+@retry_network_op(max_retries=3, backoff_factor=2.0)
+def fetch_remote_preset(url: str, timeout: int = 5) -> str:
+    """Fetch remote autoclicker macro presets or update configs."""
+    req = urllib.request.Request(url, headers={'User-Agent': 'AutoClicker/3.5'})
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        return response.read().decode('utf-8')
