@@ -1,31 +1,37 @@
 import time
-import functools
-import logging
+import threading
+from typing import Callable
 
-logger = logging.getLogger(__name__)
+class ClickerCore:
+    def __init__(self, interval: float):
+        self.interval = interval
+        self.running = False
+        self._lock = threading.Lock()
+        # Caching the sleep function reference for performance
+        self._sleep = time.sleep
 
-def retry_network_operation(max_attempts=3, delay=2):
-    """Decorator to retry network operations on failure."""
-    def decorator(func):
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs):
-            last_exception = None
-            for attempt in range(max_attempts):
-                try:
-                    return func(*args, **kwargs)
-                except (ConnectionError, TimeoutError) as e:
-                    last_exception = e
-                    logger.warning(f"Attempt {attempt + 1} failed: {e}")
-                    if attempt < max_attempts - 1:
-                        time.sleep(delay)
-            logger.error("Max retries reached. Operation failed.")
-            raise last_exception
-        return wrapper
-    return decorator
+    def start_loop(self, click_action: Callable[[], None]) -> None:
+        """Runs the clicking cycle with minimized overhead."""
+        self.running = True
+        # Using local references to avoid attribute lookup costs in tight loops
+        local_sleep = self._sleep
+        interval = self.interval
+        
+        while self.running:
+            start_time = time.perf_counter()
+            click_action()
+            
+            # Calculate remaining time to keep frequency precise
+            elapsed = time.perf_counter() - start_time
+            sleep_time = interval - elapsed
+            
+            if sleep_time > 0:
+                local_sleep(sleep_time)
 
-@retry_network_operation(max_attempts=3, delay=1)
-def fetch_remote_config(url):
-    """Simulated network request to fetch application config."""
-    # Implementation would typically use requests or socket here
-    logger.info(f"Connecting to {url}...")
-    return {"status": "active", "click_rate": 100}
+    def stop(self) -> None:
+        with self._lock:
+            self.running = False
+
+    def update_interval(self, new_interval: float) -> None:
+        with self._lock:
+            self.interval = new_interval
