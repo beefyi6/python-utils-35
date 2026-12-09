@@ -1,45 +1,33 @@
-import os
 import logging
-from logging.handlers import RotatingFileHandler
+import sys
+from datetime import datetime
 
-def setup_logger(
-    name: str = "autoclicker",
-    log_file: str = "logs/autoclicker.log",
-    level: int = logging.INFO,
-    max_bytes: int = 1_048_576,
-    backup_count: int = 3
-) -> logging.Logger:
-    """Configures and returns a logger with rotating file and console handlers."""
+def get_logger(name: str) -> logging.Logger:
+    """Creates and configures a console-based logger instance."""
     logger = logging.getLogger(name)
-    logger.setLevel(level)
+    logger.setLevel(logging.INFO)
 
-    # Prevent duplicate handlers if re-initialized
-    if logger.handlers:
-        return logger
-
-    # Ensure output log directory exists
-    log_dir = os.path.dirname(log_file)
-    if log_dir and not os.path.exists(log_dir):
-        os.makedirs(log_dir, exist_ok=True)
-
-    formatter = logging.Formatter(
-        fmt="[%(asctime)s] [%(levelname)s] %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S"
-    )
-
-    # Console handler for real-time operation feedback
-    console_handler = logging.StreamHandler()
-    console_handler.setFormatter(formatter)
-    logger.addHandler(console_handler)
-
-    # Rotating file handler to prevent excessive log size during continuous clicking
-    file_handler = RotatingFileHandler(
-        filename=log_file,
-        maxBytes=max_bytes,
-        backupCount=backup_count,
-        encoding="utf-8"
-    )
-    file_handler.setFormatter(formatter)
-    logger.addHandler(file_handler)
+    if not logger.handlers:
+        handler = logging.StreamHandler(sys.stdout)
+        formatter = logging.Formatter(
+            '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+            datefmt='%H:%M:%S'
+        )
+        handler.setFormatter(formatter)
+        logger.addHandler(handler)
 
     return logger
+
+def log_event(logger: logging.Logger, message: str, level: str = "info") -> None:
+    """Helper for standardized event logging operations."""
+    levels = {
+        "debug": logger.debug,
+        "info": logger.info,
+        "warning": logger.warning,
+        "error": logger.error
+    }
+    log_func = levels.get(level.lower(), logger.info)
+    log_func(message)
+
+# Default application logger
+app_logger = get_logger("python-utils-35")
