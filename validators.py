@@ -1,28 +1,34 @@
-import typing
+import re
+from typing import Dict, Any, Union
 
-def validate_click_params(interval: float, count: int) -> bool:
+def validate_click_data(data: Dict[str, Any]) -> bool:
     """
-    Ensures click parameters are within safe hardware limits.
+    Ensures click data contains valid coordinates and intervals.
     Returns True if valid, raises ValueError otherwise.
     """
-    if not isinstance(interval, (int, float)):
-        raise ValueError("Interval must be a numeric value.")
-    
-    if interval < 0.001:
-        raise ValueError("Interval below 1ms can cause system instability.")
-        
-    if not isinstance(count, int):
-        raise ValueError("Click count must be an integer.")
-        
-    if count < -1:
-        raise ValueError("Count must be -1 for infinite or > 0 for finite.")
-        
+    required_keys = {'x', 'y', 'interval'}
+    if not all(key in data for key in required_keys):
+        raise ValueError(f"Missing required keys: {required_keys - data.keys()}")
+
+    if not isinstance(data['x'], int) or not isinstance(data['y'], int):
+        raise ValueError("Coordinates must be integers")
+
+    if not isinstance(data['interval'], (int, float)) or data['interval'] < 0.01:
+        raise ValueError("Interval must be a positive number >= 0.01")
+
     return True
 
-def sanitize_coordinate(x: int, y: int, screen_width: int, screen_height: int) -> typing.Tuple[int, int]:
+def sanitize_hotkey(hotkey: str) -> str:
     """
-    Clamps mouse coordinates to current screen boundaries.
+    Normalizes hotkey strings to prevent input errors.
     """
-    clamped_x = max(0, min(x, screen_width))
-    clamped_y = max(0, min(y, screen_height))
-    return (clamped_x, clamped_y)
+    sanitized = re.sub(r'[^a-zA-Z0-9+]', '', hotkey).lower()
+    return sanitized
+
+def validate_config_limits(max_clicks: int) -> int:
+    """
+    Clamps the click count to safe operational boundaries.
+    """
+    MIN_CLICKS = 1
+    MAX_CLICKS = 1000000
+    return max(MIN_CLICKS, min(max_clicks, MAX_CLICKS))
