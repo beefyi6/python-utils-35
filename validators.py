@@ -1,34 +1,27 @@
-import re
-from typing import Dict, Any, Union
+import logging
 
-def validate_click_data(data: Dict[str, Any]) -> bool:
-    """
-    Ensures click data contains valid coordinates and intervals.
-    Returns True if valid, raises ValueError otherwise.
-    """
-    required_keys = {'x', 'y', 'interval'}
-    if not all(key in data for key in required_keys):
-        raise ValueError(f"Missing required keys: {required_keys - data.keys()}")
+def validate_click_coords(x: int, y: int, screen_width: int, screen_height: int) -> bool:
+    """Ensures click coordinates fall within valid screen boundaries."""
+    try:
+        if not (0 <= x <= screen_width and 0 <= y <= screen_height):
+            raise ValueError(f"Coordinates ({x}, {y}) outside screen bounds ({screen_width}x{screen_height})")
+        return True
+    except ValueError as e:
+        logging.error(f"Validation failure: {e}")
+        return False
 
-    if not isinstance(data['x'], int) or not isinstance(data['y'], int):
-        raise ValueError("Coordinates must be integers")
+def validate_interval(interval: float) -> float:
+    """Sanitizes click interval to prevent system resource exhaustion."""
+    min_interval = 0.01
+    if not isinstance(interval, (int, float)):
+        logging.warning("Invalid type for interval, defaulting to 0.1s")
+        return 0.1
+    return max(min_interval, float(interval))
 
-    if not isinstance(data['interval'], (int, float)) or data['interval'] < 0.01:
-        raise ValueError("Interval must be a positive number >= 0.01")
-
-    return True
-
-def sanitize_hotkey(hotkey: str) -> str:
-    """
-    Normalizes hotkey strings to prevent input errors.
-    """
-    sanitized = re.sub(r'[^a-zA-Z0-9+]', '', hotkey).lower()
-    return sanitized
-
-def validate_config_limits(max_clicks: int) -> int:
-    """
-    Clamps the click count to safe operational boundaries.
-    """
-    MIN_CLICKS = 1
-    MAX_CLICKS = 1000000
-    return max(MIN_CLICKS, min(max_clicks, MAX_CLICKS))
+def validate_button_input(button: str) -> str:
+    """Checks if provided mouse button string is supported."""
+    supported = ['left', 'right', 'middle']
+    if button.lower() not in supported:
+        logging.warning(f"Unsupported button '{button}', defaulting to 'left'")
+        return 'left'
+    return button.lower()
