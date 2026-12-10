@@ -1,40 +1,34 @@
 import platform
 
-# Default click interval in seconds
-DEFAULT_INTERVAL = 0.1
+# Operating system identification
+IS_WINDOWS = platform.system() == "Windows"
+IS_MACOS = platform.system() == "Darwin"
+IS_LINUX = platform.system() == "Linux"
 
 # Mouse button identifiers
-LEFT_BUTTON = 'left'
-RIGHT_BUTTON = 'right'
-MIDDLE_BUTTON = 'middle'
+LEFT_BUTTON = "left"
+RIGHT_BUTTON = "right"
+MIDDLE_BUTTON = "middle"
 
-# Supported operating systems
-OS_WINDOWS = 'Windows'
-OS_MACOS = 'Darwin'
-OS_LINUX = 'Linux'
-
-# Configuration constraints
+# Timing constraints
 MIN_INTERVAL = 0.001
 MAX_INTERVAL = 60.0
+DEFAULT_INTERVAL = 0.1
 
-# Screen resolution bounds placeholders
-DEFAULT_SCREEN_WIDTH = 1920
-DEFAULT_SCREEN_HEIGHT = 1080
+# Configuration keys for storage
+CONFIG_FILE = "config.json"
+KEY_CLICK_INTERVAL = "click_interval"
+KEY_CLICK_BUTTON = "click_button"
+KEY_TOGGLE_HOTKEY = "toggle_hotkey"
 
-# Click event types
-SINGLE_CLICK = 'single'
-DOUBLE_CLICK = 'double'
+# Error messages
+ERR_INVALID_INTERVAL = "Interval must be between 0.001 and 60.0 seconds."
+ERR_INVALID_BUTTON = "Button must be left, right, or middle."
 
-# Current platform identifier
-CURRENT_OS = platform.system()
-
-# Global key mapping for emergency stop
-EMERGENCY_STOP_KEY = 'f9'
-
-# Serialization settings
-CONFIG_FILE_PATH = 'autoclicker_config.json'
-ENCODING = 'utf-8'
-
-def get_valid_buttons():
-    """Return list of supported mouse buttons."""
-    return [LEFT_BUTTON, RIGHT_BUTTON, MIDDLE_BUTTON]
+# Default settings
+DEFAULT_HOTKEY = "f6"
+DEFAULT_CONFIG = {
+    KEY_CLICK_INTERVAL: DEFAULT_INTERVAL,
+    KEY_CLICK_BUTTON: LEFT_BUTTON,
+    KEY_TOGGLE_HOTKEY: DEFAULT_HOTKEY
+}
