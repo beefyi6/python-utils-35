@@ -1,25 +1,26 @@
-from typing import Union, Tuple
-
-def validate_coordinates(x: int, y: int) -> bool:
-    """Verify that screen coordinates are non-negative integers."""
-    return isinstance(x, int) and isinstance(y, int) and x >= 0 and y >= 0
-
-def validate_interval(interval: Union[int, float]) -> bool:
-    """Check if the click interval is a positive numerical value."""
-    return isinstance(interval, (int, float)) and interval > 0
-
-def validate_button(button: str) -> bool:
-    """Validate that the mouse button input is supported."""
-    supported = ('left', 'right', 'middle')
-    return isinstance(button, str) and button.lower() in supported
-
-def sanitize_config(x: int, y: int, interval: float, button: str) -> Tuple[int, int, float, str]:
-    """Validate and return sanitized configuration parameters."""
-    if not validate_coordinates(x, y):
-        raise ValueError(f"Invalid coordinates: ({x}, {y})")
-    if not validate_interval(interval):
-        raise ValueError(f"Invalid interval: {interval}")
-    if not validate_button(button):
-        raise ValueError(f"Invalid mouse button: {button}")
+def validate_click_params(interval, iterations):
+    """Ensures input values meet operational constraints."""
+    if not isinstance(interval, (int, float)) or interval < 0.01:
+        raise ValueError("Interval must be a float or int >= 0.01 seconds.")
     
-    return x, y, float(interval), button.lower()
+    if not isinstance(iterations, int) or (iterations != -1 and iterations < 1):
+        raise ValueError("Iterations must be a positive integer or -1 for infinite.")
+    
+    return True
+
+def sanitize_coordinates(x, y):
+    """Validates screen coordinate ranges."""
+    if not all(isinstance(val, int) for val in [x, y]):
+        raise TypeError("Coordinates must be integers.")
+    
+    if x < 0 or y < 0:
+        raise ValueError("Coordinates cannot be negative.")
+    
+    return (x, y)
+
+def validate_button_input(button):
+    """Checks validity of mouse button string identifiers."""
+    valid_buttons = ['left', 'right', 'middle']
+    if button.lower() not in valid_buttons:
+        raise ValueError(f"Button must be one of {valid_buttons}")
+    return button.lower()
