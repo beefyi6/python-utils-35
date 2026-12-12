@@ -1,35 +1,22 @@
 class AutoclickerError(Exception):
-    """Base exception for the autoclicker module."""
+    """Base exception for all autoclicker-related errors."""
     pass
 
-class PerformanceThresholdExceeded(AutoclickerError):
-    """Raised when click frequency exceeds safe CPU limits."""
-    def __init__(self, frequency, threshold):
-        self.message = f"Frequency {frequency}Hz exceeds limit {threshold}Hz"
-        super().__init__(self.message)
+class ConfigurationError(AutoclickerError):
+    """Raised when the autoclicker configuration is invalid."""
+    def __init__(self, message: str, field: str) -> None:
+        super().__init__(f"Invalid configuration in '{field}': {message}")
+        self.field = field
 
 class HardwareInteractionError(AutoclickerError):
-    """Raised during mouse or keyboard driver failures."""
-    pass
+    """Raised when low-level input injection fails."""
+    def __init__(self, message: str, code: int) -> None:
+        super().__init__(f"Hardware failure (code {code}): {message}")
+        self.code = code
 
-class ConfigurationValidationError(AutoclickerError):
-    """Raised when input parameters are logically inconsistent."""
-    pass
-
-class ResourceLockError(AutoclickerError):
-    """Raised when input devices are locked by system."""
-    pass
-
-def raise_if_unsafe(frequency: float, max_hz: float):
-    """Validates click frequency to prevent CPU thrashing."""
-    if frequency > max_hz:
-        raise PerformanceThresholdExceeded(frequency, max_hz)
-
-def handle_device_error(func):
-    """Decorator for wrapping driver-level exceptions."""
-    def wrapper(*args, **kwargs):
-        try:
-            return func(*args, **kwargs)
-        except Exception as e:
-            raise HardwareInteractionError(f"Failed during execution: {str(e)}") from e
-    return wrapper
+class ClickerTimeoutError(AutoclickerError):
+    """Raised when an operation exceeds the defined timeout."""
+    def __init__(self, operation: str, duration: float) -> None:
+        super().__init__(f"Operation '{operation}' timed out after {duration} seconds")
+        self.operation = operation
+        self.duration = duration
