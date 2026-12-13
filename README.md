@@ -1,43 +1,51 @@
 # python-utils-35
 
-A high-performance, cross-platform autoclicker built with Python. This utility provides precise automation for repetitive mouse tasks with minimal system overhead.
+`python-utils-35` is a high-performance, cross-platform autoclicker library built to handle repetitive GUI tasks with minimal system overhead. It provides a clean, asynchronous API for automating mouse events while maintaining precision control over click intervals and trigger keys.
 
 ## Features
 
-*   **Configurable Click Rate:** Set custom intervals in milliseconds or clicks per second to match specific workflow requirements.
-*   **Dynamic Hotkeys:** Start or stop automation instantly using global keyboard listeners without needing to focus the application window.
-*   **Click Patterns:** Support for left, right, and middle-button automation, including randomized jitter to mimic human behavior.
-*   **Lightweight Execution:** Minimal dependency footprint using `pyautogui` and `pynput` for seamless cross-platform compatibility.
+*   **Asynchronous Engine:** Utilizes non-blocking execution to ensure the host script remains responsive during click sequences.
+*   **Precision Timing:** Supports microsecond-level delay configuration for high-frequency input automation.
+*   **Dynamic Hotkeys:** Built-in listener system to start, stop, or pause automation sequences using keyboard interrupts.
+*   **Coordinate-Specific Clicks:** Easily target precise X/Y screen coordinates or toggle "current cursor" mode for dynamic interaction.
 
 ## Installation
 
-Ensure you have Python 3.8+ installed. It is recommended to use a virtual environment.
+Ensure you have Python 3.8+ installed. You can install the package directly via pip:
 
 ```bash
-# Clone the repository
+pip install python-utils-35
+```
+
+If you prefer to install from source:
+
+```bash
 git clone https://github.com/Developer/python-utils-35.git
 cd python-utils-35
-
-# Install required dependencies
 pip install -r requirements.txt
+python setup.py install
 ```
 
 ## Usage
 
-You can run the autoclicker directly via the command line by specifying the click interval.
+This snippet demonstrates how to initialize the autoclicker and bind it to a specific keyboard hotkey:
 
 ```python
-# Run the clicker with a 500ms delay between clicks
-python main.py --interval 0.5 --button left
-```
+from utils35 import AutoClicker
 
-**Global Controls:**
-*   **F6**: Start/Resume autoclicking.
-*   **F7**: Stop/Pause autoclicking.
-*   **ESC**: Terminate the program.
+# Initialize with a 0.5-second interval
+clicker = AutoClicker(interval=0.5)
+
+# Start clicking when 'f9' is pressed
+clicker.set_hotkey('f9')
+
+# Execute
+print("Press F9 to start clicking...")
+clicker.run()
+```
 
 ## License
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the terms of the MIT license. See the [LICENSE](LICENSE) file for details.
