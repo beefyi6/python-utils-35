@@ -1,39 +1,30 @@
-import time
-import threading
-import pyautogui
+import json
+import os
+from typing import Dict, Any
 
-class ClickHandler:
-    """Handles click operations with thread-safe execution."""
+CONFIG_FILE = 'clicker_data.json'
 
-    def __init__(self, interval: float = 0.01):
-        self.interval = interval
-        self._running = False
-        self._lock = threading.Lock()
-        # Disable pyautogui failsafe for raw performance optimization
-        pyautogui.FAILSAFE = False
+def save_click_profile(data: Dict[str, Any]) -> bool:
+    """Persists autoclicker coordinates and delay settings to disk."""
+    try:
+        with open(CONFIG_FILE, 'w') as f:
+            json.dump(data, f, indent=4)
+        return True
+    except (IOError, TypeError):
+        return False
 
-    def start_clicking(self) -> None:
-        with self._lock:
-            self._running = True
-        threading.Thread(target=self._run_loop, daemon=True).start()
+def load_click_profile() -> Dict[str, Any]:
+    """Retrieves stored click settings from the JSON configuration."""
+    if not os.path.exists(CONFIG_FILE):
+        return {"interval": 0.1, "coords": [0, 0], "enabled": False}
 
-    def stop_clicking(self) -> None:
-        with self._lock:
-            self._running = False
+    try:
+        with open(CONFIG_FILE, 'r') as f:
+            return json.load(f)
+    except (json.JSONDecodeError, IOError):
+        return {}
 
-    def _run_loop(self) -> None:
-        """High-frequency click loop with minimal overhead."""
-        click_func = pyautogui.click
-        while True:
-            with self._lock:
-                if not self._running:
-                    break
-            
-            click_func()
-            
-            if self.interval > 0:
-                time.sleep(self.interval)
-
-    def update_interval(self, new_interval: float) -> None:
-        with self._lock:
-            self.interval = new_interval
+def validate_profile(data: Dict[str, Any]) -> bool:
+    """Checks schema validity for clicker configuration dictionary."""
+    required = ['interval', 'coords', 'enabled']
+    return all(key in data for key in required) and isinstance(data['coords'], list)
