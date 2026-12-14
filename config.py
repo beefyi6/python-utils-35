@@ -1,40 +1,35 @@
 import json
 import os
-from typing import Dict, Any
 
+# Default configuration for the autoclicker
 DEFAULT_CONFIG = {
-    "interval": 0.1,
-    "button": "left",
+    "cps": 10,
     "hotkey": "f6",
-    "repeat": -1
+    "button": "left",
+    "hold_time": 0.01,
+    "toggle_mode": True
 }
 
-def load_config(filepath: str = "config.json") -> Dict[str, Any]:
-    """Load user configuration with fallback to defaults."""
+def load_config(filepath="config.json"):
+    """Load configuration from file or return defaults."""
     config = DEFAULT_CONFIG.copy()
     
-    if not os.path.exists(filepath):
-        save_config(config, filepath)
-        return config
-
-    try:
-        with open(filepath, "r") as f:
-            user_config = json.load(f)
-            config.update(user_config)
-    except (json.JSONDecodeError, IOError):
-        pass
-        
+    if os.path.exists(filepath):
+        try:
+            with open(filepath, "r") as f:
+                user_config = json.load(f)
+                # Update defaults with user-provided values
+                config.update(user_config)
+        except (json.JSONDecodeError, IOError):
+            # Fall back to defaults if file is corrupted or unreadable
+            pass
+            
     return config
 
-def save_config(config: Dict[str, Any], filepath: str = "config.json") -> None:
-    """Persist the current configuration to disk."""
+def save_config(config, filepath="config.json"):
+    """Save current configuration to file."""
     try:
         with open(filepath, "w") as f:
             json.dump(config, f, indent=4)
-    except IOError as e:
-        print(f"Failed to save config: {e}")
-
-if __name__ == "__main__":
-    # Example usage for verification
-    settings = load_config()
-    print(f"Loaded settings: {settings}")
+    except IOError:
+        pass
