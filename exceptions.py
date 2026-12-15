@@ -1,49 +1,29 @@
-"""Custom exception classes for the autoclicker utility library."""
-
-from typing import Optional
-
-
 class AutoClickerError(Exception):
-    """Base exception class for all autoclicker errors."""
+    """Base exception for all auto-clicker related errors."""
+    pass
 
-    def __init__(self, message: str, error_code: Optional[int] = None) -> None:
-        super().__init__(message)
-        self.message: str = message
-        self.error_code: Optional[int] = error_code
+class ClickLimitExceededError(AutoClickerError):
+    """Raised when the maximum number of clicks has been exceeded."""
+    def __init__(self, limit: int):
+        super().__init__(f"Click limit of {limit} reached.")
+        self.limit = limit
 
-    def __str__(self) -> str:
-        if self.error_code is not None:
-            return f"[{self.error_code}] {self.message}"
-        return self.message
+class InvalidCoordinatesError(AutoClickerError):
+    """Raised when screen coordinates are out of bounds or invalid."""
+    def __init__(self, x: int, y: int):
+        super().__init__(f"Invalid coordinates: ({x}, {y}).")
+        self.x = x
+        self.y = y
 
-
-class ConfigurationError(AutoClickerError):
-    """Raised when autoclicker configuration parameters are invalid."""
-
-    def __init__(self, message: str, parameter: Optional[str] = None) -> None:
-        super().__init__(message, error_code=101)
-        self.parameter: Optional[str] = parameter
-
-
-class SafetyTriggeredError(AutoClickerError):
-    """Raised when emergency stop or safety boundary is triggered."""
-
-    def __init__(self, message: str = "Safety fail-safe triggered") -> None:
-        super().__init__(message, error_code=102)
-
+class IntervalTooShortError(AutoClickerError):
+    """Raised when the click interval is below the safe threshold."""
+    def __init__(self, interval: float, minimum: float):
+        super().__init__(f"Interval {interval}s is too short. Minimum is {minimum}s.")
+        self.interval = interval
+        self.minimum = minimum
 
 class TargetNotFoundError(AutoClickerError):
-    """Raised when pixel or visual target for automated clicking is missing."""
-
-    def __init__(self, target_name: str, timeout: float) -> None:
-        message = f"Target '{target_name}' not detected within {timeout:.2f} seconds"
-        super().__init__(message, error_code=103)
-        self.target_name: str = target_name
-        self.timeout: float = timeout
-
-
-class InputPermissionError(AutoClickerError):
-    """Raised when system input simulation lacks required OS permissions."""
-
-    def __init__(self, message: str = "Insufficient permissions for input simulation") -> None:
-        super().__init__(message, error_code=104)
+    """Raised when a visual target or template cannot be located on screen."""
+    def __init__(self, target_name: str):
+        super().__init__(f"Target element '{target_name}' not found on screen.")
+        self.target_name = target_name
