@@ -1,33 +1,28 @@
 import logging
 import sys
-from datetime import datetime
+from pathlib import Path
 
-def get_logger(name: str) -> logging.Logger:
-    """Creates and configures a console-based logger instance."""
+def setup_logger(name: str, log_file: str = 'autoclicker.log') -> logging.Logger:
+    """Configures a standardized logger for the application."""
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
 
-    if not logger.handlers:
-        handler = logging.StreamHandler(sys.stdout)
-        formatter = logging.Formatter(
-            '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-            datefmt='%H:%M:%S'
-        )
-        handler.setFormatter(formatter)
-        logger.addHandler(handler)
+    formatter = logging.Formatter(
+        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    )
+
+    # Console handler for real-time feedback
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setFormatter(formatter)
+    logger.addHandler(console_handler)
+
+    # File handler for persistent logging
+    log_path = Path(log_file)
+    file_handler = logging.FileHandler(log_path)
+    file_handler.setFormatter(formatter)
+    logger.addHandler(file_handler)
 
     return logger
 
-def log_event(logger: logging.Logger, message: str, level: str = "info") -> None:
-    """Helper for standardized event logging operations."""
-    levels = {
-        "debug": logger.debug,
-        "info": logger.info,
-        "warning": logger.warning,
-        "error": logger.error
-    }
-    log_func = levels.get(level.lower(), logger.info)
-    log_func(message)
-
-# Default application logger
-app_logger = get_logger("python-utils-35")
+# Singleton instance for global module access
+logger = setup_logger('python-utils-35')
