@@ -1,31 +1,31 @@
 class AutoclickerError(Exception):
-    """Base exception class for the autoclicker."""
+    """Base exception for all python-utils-35 errors."""
     pass
 
-class ClickExecutionError(AutoclickerError):
-    """Raised when underlying OS click simulation fails."""
-    def __init__(self, message, code=None):
-        super().__init__(message)
-        self.code = code
+class ClickError(AutoclickerError):
+    """Raised when mouse clicking operation fails."""
+    def __init__(self, x: int, y: int, reason: str):
+        self.x = x
+        self.y = y
+        self.reason = reason
+        super().__init__(f"Failed to click at ({x}, {y}): {reason}")
 
-class ConfigurationValidationError(AutoclickerError):
-    """Raised when input parameters are out of bounds."""
-    pass
+class InvalidIntervalError(AutoclickerError):
+    """Raised when click interval is out of acceptable range."""
+    def __init__(self, interval: float, min_val: float = 0.001):
+        self.interval = interval
+        self.min_val = min_val
+        super().__init__(f"Invalid interval {interval}s. Must be >= {min_val}s.")
 
-class PerformanceThresholdExceeded(AutoclickerError):
-    """Raised when execution interval is too low for system."""
-    pass
+class TargetNotFoundError(AutoclickerError):
+    """Raised when visual target on screen cannot be located."""
+    def __init__(self, target_name: str):
+        self.target_name = target_name
+        super().__init__(f"Target image or region '{target_name}' not found on screen.")
 
-# Optimized exception mapping for core loop
-EXCEPTION_MAP = {
-    'os_failure': ClickExecutionError,
-    'invalid_config': ConfigurationValidationError,
-    'throttle_limit': PerformanceThresholdExceeded
-}
-
-def raise_optimized(error_type, message, code=None):
-    """Direct mapping to exception types to avoid stack bloat."""
-    exc_class = EXCEPTION_MAP.get(error_type, AutoclickerError)
-    if code:
-        raise exc_class(message, code)
-    raise exc_class(message)
+class ConfigurationError(AutoclickerError):
+    """Raised when config parameters are invalid or missing."""
+    def __init__(self, param: str, details: str):
+        self.param = param
+        self.details = details
+        super().__init__(f"Configuration error for '{param}': {details}")
