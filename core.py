@@ -1,37 +1,38 @@
 import time
 import threading
-from typing import Callable
+from typing import Callable, Optional
 
-class ClickerCore:
-    def __init__(self, interval: float):
+class ClickEngine:
+    """
+    Execution engine for high-frequency clicking tasks.
+    Optimized to minimize timing drift and CPU overhead.
+    """
+    def __init__(self, interval: float = 0.01):
         self.interval = interval
-        self.running = False
-        self._lock = threading.Lock()
-        # Caching the sleep function reference for performance
-        self._sleep = time.sleep
+        self.active = False
+        self._worker: Optional[threading.Thread] = None
 
-    def start_loop(self, click_action: Callable[[], None]) -> None:
-        """Runs the clicking cycle with minimized overhead."""
-        self.running = True
-        # Using local references to avoid attribute lookup costs in tight loops
-        local_sleep = self._sleep
-        interval = self.interval
+    def run(self, action_callback: Callable[[], None]) -> None:
+        """
+        Starts the execution loop in a separate daemon thread.
+        """
+        if self.active:
+            return
         
-        while self.running:
-            start_time = time.perf_counter()
-            click_action()
-            
-            # Calculate remaining time to keep frequency precise
-            elapsed = time.perf_counter() - start_time
-            sleep_time = interval - elapsed
-            
-            if sleep_time > 0:
-                local_sleep(sleep_time)
+        self.active = True
+        self._worker = threading.Thread(
+            target=self._execute_loop, 
+            args=(action_callback,), 
+            daemon=True
+        )
+        self._worker.start()
 
-    def stop(self) -> None:
-        with self._lock:
-            self.running = False
+    def halt(self) -> None:
+        """Stops the loop execution safely."""
+        self.active = False
 
-    def update_interval(self, new_interval: float) -> None:
-        with self._lock:
-            self.interval = new_interval
+    def _execute_loop(self, callback: Callable) -> None:
+        """
+        Internal loop using high-resolution performance counters.
+        Calculates wait times dynamically to compensate for execution latency.
+        ""
