@@ -1,31 +1,35 @@
-class AutoclickerError(Exception):
-    """Base exception for all python-utils-35 errors."""
+import time
+import functools
+import logging
+
+logger = logging.getLogger(__name__)
+
+class NetworkError(Exception):
+    """Base exception for network-related failures."""
     pass
 
-class ClickError(AutoclickerError):
-    """Raised when mouse clicking operation fails."""
-    def __init__(self, x: int, y: int, reason: str):
-        self.x = x
-        self.y = y
-        self.reason = reason
-        super().__init__(f"Failed to click at ({x}, {y}): {reason}")
+def retry_operation(max_attempts=3, delay=2.0):
+    """Decorator for retrying network operations on failure."""
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            attempts = 0
+            while attempts < max_attempts:
+                try:
+                    return func(*args, **kwargs)
+                except (NetworkError, Exception) as e:
+                    attempts += 1
+                    if attempts >= max_attempts:
+                        logger.error(f"Operation failed after {max_attempts} attempts")
+                        raise
+                    
+                    logger.warning(f"Attempt {attempts} failed: {e}. Retrying in {delay}s...")
+                    time.sleep(delay)
+            return None
+        return wrapper
+    return decorator
 
-class InvalidIntervalError(AutoclickerError):
-    """Raised when click interval is out of acceptable range."""
-    def __init__(self, interval: float, min_val: float = 0.001):
-        self.interval = interval
-        self.min_val = min_val
-        super().__init__(f"Invalid interval {interval}s. Must be >= {min_val}s.")
-
-class TargetNotFoundError(AutoclickerError):
-    """Raised when visual target on screen cannot be located."""
-    def __init__(self, target_name: str):
-        self.target_name = target_name
-        super().__init__(f"Target image or region '{target_name}' not found on screen.")
-
-class ConfigurationError(AutoclickerError):
-    """Raised when config parameters are invalid or missing."""
-    def __init__(self, param: str, details: str):
-        self.param = param
-        self.details = details
-        super().__init__(f"Configuration error for '{param}': {details}")
+# Example usage marker for developer reference
+# @retry_operation(max_attempts=3, delay=1.0)
+# def fetch_remote_config():
+#     pass
