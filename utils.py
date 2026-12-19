@@ -1,52 +1,37 @@
 import time
-from typing import Dict, Any, Optional, Tuple
+import logging
 
-ALLOWED_BUTTONS = {"left", "right", "middle"}
+def validate_interval(interval):
+    """Ensures click interval is within safe bounds."""
+    if not isinstance(interval, (int, float)):
+        raise ValueError("Interval must be a numeric value.")
+    if interval < 0.01:
+        raise ValueError("Interval below 0.01s may cause instability.")
+    return True
 
+def run_autoclicker(interval, duration):
+    """
+    Main processing loop with input validation.
+    Executes clicks for a specified duration.
+    """
+    try:
+        validate_interval(interval)
+        if duration <= 0:
+            raise ValueError("Duration must be a positive integer.")
+        
+        logging.info(f"Starting autoclicker at {interval}s interval")
+        end_time = time.time() + duration
+        
+        while time.time() < end_time:
+            # Simulated click event
+            print("Click!")
+            time.sleep(interval)
+            
+    except ValueError as e:
+        logging.error(f"Validation failed: {e}")
+    except Exception as e:
+        logging.error(f"Unexpected error during execution: {e}")
 
-def validate_click_params(params: Dict[str, Any]) -> Dict[str, Any]:
-    """Validate and sanitize autoclicker loop configuration parameters."""
-    interval = params.get("interval", 0.1)
-    if not isinstance(interval, (int, float)) or interval <= 0:
-        raise ValueError("Interval must be a positive number of seconds.")
-
-    clicks = params.get("clicks", 0)
-    if not isinstance(clicks, int) or clicks < 0:
-        raise ValueError("Clicks count must be a non-negative integer.")
-
-    button = str(params.get("button", "left")).lower()
-    if button not in ALLOWED_BUTTONS:
-        raise ValueError(f"Invalid button '{button}'. Allowed: {ALLOWED_BUTTONS}")
-
-    coords = params.get("coords")
-    if coords is not None:
-        if not (isinstance(coords, (tuple, list)) and len(coords) == 2):
-            raise ValueError("Coordinates must be a tuple or list of (x, y).")
-        x, y = coords
-        if not (isinstance(x, int) and isinstance(y, int) and x >= 0 and y >= 0):
-            raise ValueError("Coordinates (x, y) must be non-negative integers.")
-
-    return {
-        "interval": float(interval),
-        "clicks": clicks,
-        "button": button,
-        "coords": tuple(coords) if coords else None
-    }
-
-
-def run_click_loop(config: Dict[str, Any], click_handler=None) -> int:
-    """Executes the main autoclicker processing loop using validated input."""
-    validated = validate_click_params(config)
-    interval = validated["interval"]
-    max_clicks = validated["clicks"]
-    button = validated["button"]
-    coords = validated["coords"]
-
-    completed_clicks = 0
-    while max_clicks == 0 or completed_clicks < max_clicks:
-        if click_handler:
-            click_handler(button, coords)
-        completed_clicks += 1
-        time.sleep(interval)
-
-    return completed_clicks
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    run_autoclicker(0.1, 5)
