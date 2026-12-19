@@ -1,36 +1,35 @@
 import logging
-from logging.handlers import RotatingFileHandler
-import os
+import sys
+from typing import Optional
 
-def setup_logger(name: str, log_file: str = 'autoclicker.log') -> logging.Logger:
-    """Configures a rotating file logger for the autoclicker."""
-    logger = logging.getLogger(name)
-    logger.setLevel(logging.INFO)
+class ClickerLogger:
+    def __init__(self, name: str = "python-utils-35", level: int = logging.INFO) -> None:
+        self.logger = logging.getLogger(name)
+        self.logger.setLevel(level)
+        
+        if not self.logger.handlers:
+            handler = logging.StreamHandler(sys.stdout)
+            formatter = logging.Formatter(
+                "%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+                datefmt="%Y-%m-%d %H:%M:%S"
+            )
+            handler.setFormatter(formatter)
+            self.logger.addHandler(handler)
 
-    # Prevent duplicate handlers if logger is re-initialized
-    if logger.hasHandlers():
-        logger.handlers.clear()
+    def debug(self, message: str) -> None:
+        self.logger.debug(message)
 
-    # Create formatter
-    formatter = logging.Formatter(
-        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-    )
+    def info(self, message: str) -> None:
+        self.logger.info(message)
 
-    # Setup rotating file handler: max 5MB per file, keep 3 backups
-    handler = RotatingFileHandler(
-        log_file, 
-        maxBytes=5 * 1024 * 1024, 
-        backupCount=3
-    )
-    handler.setFormatter(formatter)
-    logger.addHandler(handler)
+    def warning(self, message: str) -> None:
+        self.logger.warning(message)
 
-    # Stream handler for console output
-    console = logging.StreamHandler()
-    console.setFormatter(formatter)
-    logger.addHandler(console)
+    def error(self, message: str, exc_info: Optional[bool] = None) -> None:
+        self.logger.error(message, exc_info=exc_info)
 
-    return logger
+    def critical(self, message: str) -> None:
+        self.logger.critical(message)
 
-# Global logger instance
-logger = setup_logger('autoclicker_core')
+def get_logger(name: str = "python-utils-35") -> ClickerLogger:
+    return ClickerLogger(name)
