@@ -1,35 +1,54 @@
 import json
 import os
+from typing import Any, Dict
 
-# Default configuration for the autoclicker
-DEFAULT_CONFIG = {
-    "cps": 10,
-    "hotkey": "f6",
+DEFAULT_SETTINGS = {
+    "click_interval": 0.1,
     "button": "left",
-    "hold_time": 0.01,
-    "toggle_mode": True
+    "hotkey": "ctrl+s",
+    "repeat_count": 0,
+    "random_delay_range": [0.01, 0.05]
 }
 
-def load_config(filepath="config.json"):
-    """Load configuration from file or return defaults."""
-    config = DEFAULT_CONFIG.copy()
-    
-    if os.path.exists(filepath):
+class ConfigLoader:
+    """Loads and manages configuration for the autoclicker with safety defaults."""
+
+    def __init__(self, filename: str = "settings.json"):
+        self.filename = filename
+        self.data = DEFAULT_SETTINGS.copy()
+
+    def load(self) -> Dict[str, Any]:
+        """Reads configuration from disk, creating it if it does not exist."""
+        if not os.path.exists(self.filename):
+            self.save()
+            return self.data
+
         try:
-            with open(filepath, "r") as f:
-                user_config = json.load(f)
-                # Update defaults with user-provided values
-                config.update(user_config)
+            with open(self.filename, 'r') as f:
+                user_data = json.load(f)
+                self._apply_user_overrides(user_data)
         except (json.JSONDecodeError, IOError):
-            # Fall back to defaults if file is corrupted or unreadable
+            # Maintain defaults if file is corrupted
             pass
             
-    return config
+        return self.data
 
-def save_config(config, filepath="config.json"):
-    """Save current configuration to file."""
-    try:
-        with open(filepath, "w") as f:
-            json.dump(config, f, indent=4)
-    except IOError:
-        pass
+    def _apply_user_overrides(self, user_data: Dict[str, Any]) -> None:
+        """Safely merges user-defined settings with application defaults."""
+        for key, default_val in DEFAULT_SETTINGS.items():
+            if key in user_data:
+                # Basic type validation to ensure stability
+                if isinstance(user_data[key], type(default_val)):
+                    self.data[key] = user_data[key]
+
+    def save(self) -> None:
+        """Persists current configuration state to a JSON file."""
+        try:
+            with open(self.filename, 'w') as f:
+                json.dump(self.data, f, indent=4)
+        except IOError as e:
+            print(f"Warning: Could not save configuration: {e}")
+
+    def get(self, key: str) -> Any:
+        """Retrieves a setting value, falling back to absolute default if key missing."""
+        return self.data.get(key, DEFAULT_SETTINGS.get(key))
