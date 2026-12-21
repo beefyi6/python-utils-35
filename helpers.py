@@ -1,41 +1,33 @@
+import random
 import time
-import urllib.error
-import urllib.request
-import logging
-from typing import Callable, Any, Tuple, Type
+from typing import Tuple, Union
 
-logger = logging.getLogger(__name__)
+def calculate_human_delay(base_delay: float, variance: float = 0.1) -> float:
+    """Calculates a randomized delay to simulate human reaction times."""
+    min_delay = max(0.01, base_delay - variance)
+    max_delay = base_delay + variance
+    return random.uniform(min_delay, max_delay)
 
-def retry_network_op(
-    max_retries: int = 3,
-    backoff_factor: float = 1.5,
-    exceptions: Tuple[Type[BaseException], ...] = (urllib.error.URLError, TimeoutError, ConnectionError)
-) -> Callable:
-    """Decorator to retry network calls with exponential backoff for autoclicker remote configs."""
-    def decorator(func: Callable) -> Callable:
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
-            retries = 0
-            delay = 1.0
-            while retries < max_retries:
-                try:
-                    return func(*args, **kwargs)
-                except exceptions as err:
-                    retries += 1
-                    if retries >= max_retries:
-                        logger.error(f"Operation {func.__name__} failed after {max_retries} attempts: {err}")
-                        raise
-                    logger.warning(
-                        f"Network issue in {func.__name__} ({err}). Retrying in {delay:.1f}s ({retries}/{max_retries})..."
-                    )
-                    time.sleep(delay)
-                    delay *= backoff_factor
-        return wrapper
-    return decorator
+def sleep_with_jitter(duration: float, jitter_percent: float = 0.15):
+    """Sleeps for a duration with a small random jitter applied."""
+    variation = duration * jitter_percent
+    actual_sleep = calculate_human_delay(duration, variation)
+    time.sleep(actual_sleep)
 
+def apply_jitter_to_point(x: int, y: int, radius: int = 2) -> Tuple[int, int]:
+    """Adds a small random offset to screen coordinates to mimic human clicking."""
+    offset_x = random.randint(-radius, radius)
+    offset_y = random.randint(-radius, radius)
+    return x + offset_x, y + offset_y
 
-@retry_network_op(max_retries=3, backoff_factor=2.0)
-def fetch_remote_preset(url: str, timeout: int = 5) -> str:
-    """Fetch remote autoclicker macro presets or update configs."""
-    req = urllib.request.Request(url, headers={'User-Agent': 'AutoClicker/3.5'})
-    with urllib.request.urlopen(req, timeout=timeout) as response:
-        return response.read().decode('utf-8')
+def clamp_coordinate(value: int, min_val: int, max_val: int) -> int:
+    """Ensures a coordinate stays within defined screen boundaries."""
+    return max(min_val, min(value, max_val))
+
+def parse_click_interval(interval_ms: Union[int, float]) -> float:
+    """Converts millisecond interval input into seconds for timing operations."""
+    return max(0.0, float(interval_ms) / 1000.0)
+
+def is_within_bounds(x: int, y: int, width: int, height: int) -> bool:
+    """Validates if target coordinates are within the screen resolution."""
+    return 0 <= x < width and 0 <= y < height
