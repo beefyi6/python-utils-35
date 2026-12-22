@@ -1,33 +1,40 @@
-import random
-import time
-from typing import Tuple, Union
+import json
+import os
+from typing import Dict, Any
 
-def calculate_human_delay(base_delay: float, variance: float = 0.1) -> float:
-    """Calculates a randomized delay to simulate human reaction times."""
-    min_delay = max(0.01, base_delay - variance)
-    max_delay = base_delay + variance
-    return random.uniform(min_delay, max_delay)
+def save_click_profile(profile_name: str, data: Dict[str, Any]) -> bool:
+    """Persist autoclicker configuration to a local JSON file."""
+    try:
+        directory = 'profiles'
+        if not os.path.exists(directory):
+            os.makedirs(directory)
+        
+        filepath = os.path.join(directory, f"{profile_name}.json")
+        with open(filepath, 'w') as f:
+            json.dump(data, f, indent=4)
+        return True
+    except (IOError, TypeError):
+        return False
 
-def sleep_with_jitter(duration: float, jitter_percent: float = 0.15):
-    """Sleeps for a duration with a small random jitter applied."""
-    variation = duration * jitter_percent
-    actual_sleep = calculate_human_delay(duration, variation)
-    time.sleep(actual_sleep)
+def load_click_profile(profile_name: str) -> Dict[str, Any]:
+    """Load autoclicker configuration from a local JSON file."""
+    filepath = os.path.join('profiles', f"{profile_name}.json")
+    if not os.path.exists(filepath):
+        return {}
+    
+    try:
+        with open(filepath, 'r') as f:
+            return json.load(f)
+    except (IOError, json.JSONDecodeError):
+        return {}
 
-def apply_jitter_to_point(x: int, y: int, radius: int = 2) -> Tuple[int, int]:
-    """Adds a small random offset to screen coordinates to mimic human clicking."""
-    offset_x = random.randint(-radius, radius)
-    offset_y = random.randint(-radius, radius)
-    return x + offset_x, y + offset_y
-
-def clamp_coordinate(value: int, min_val: int, max_val: int) -> int:
-    """Ensures a coordinate stays within defined screen boundaries."""
-    return max(min_val, min(value, max_val))
-
-def parse_click_interval(interval_ms: Union[int, float]) -> float:
-    """Converts millisecond interval input into seconds for timing operations."""
-    return max(0.0, float(interval_ms) / 1000.0)
-
-def is_within_bounds(x: int, y: int, width: int, height: int) -> bool:
-    """Validates if target coordinates are within the screen resolution."""
-    return 0 <= x < width and 0 <= y < height
+def validate_click_settings(settings: Dict[str, Any]) -> bool:
+    """Ensure required click parameters are present and valid."""
+    required_keys = {'interval', 'button', 'click_type'}
+    if not all(key in settings for key in required_keys):
+        return False
+    
+    if not isinstance(settings['interval'], (int, float)) or settings['interval'] < 0.01:
+        return False
+        
+    return True
