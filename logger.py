@@ -1,35 +1,34 @@
 import logging
-import sys
-from typing import Optional
+from logging.handlers import RotatingFileHandler
+import os
 
-class ClickerLogger:
-    def __init__(self, name: str = "python-utils-35", level: int = logging.INFO) -> None:
-        self.logger = logging.getLogger(name)
-        self.logger.setLevel(level)
-        
-        if not self.logger.handlers:
-            handler = logging.StreamHandler(sys.stdout)
-            formatter = logging.Formatter(
-                "%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-                datefmt="%Y-%m-%d %H:%M:%S"
-            )
-            handler.setFormatter(formatter)
-            self.logger.addHandler(handler)
+def setup_logger(name: str = 'autoclicker', log_file: str = 'app.log') -> logging.Logger:
+    """Initializes a rotating logger for application tracking."""
+    logger = logging.getLogger(name)
+    logger.setLevel(logging.INFO)
 
-    def debug(self, message: str) -> None:
-        self.logger.debug(message)
+    # Prevent duplicate handlers if re-initialized
+    if logger.hasHandlers():
+        logger.handlers.clear()
 
-    def info(self, message: str) -> None:
-        self.logger.info(message)
-
-    def warning(self, message: str) -> None:
-        self.logger.warning(message)
-
-    def error(self, message: str, exc_info: Optional[bool] = None) -> None:
-        self.logger.error(message, exc_info=exc_info)
-
-    def critical(self, message: str) -> None:
-        self.logger.critical(message)
-
-def get_logger(name: str = "python-utils-35") -> ClickerLogger:
-    return ClickerLogger(name)
+    # Set up rotating file handler: max 5MB, keep 3 backups
+    handler = RotatingFileHandler(
+        log_file, 
+        maxBytes=5 * 1024 * 1024, 
+        backupCount=3
+    )
+    
+    # Standard log format
+    formatter = logging.Formatter(
+        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    )
+    handler.setFormatter(formatter)
+    
+    logger.addHandler(handler)
+    
+    # Add console output as well
+    console_handler = logging.StreamHandler()
+    console_handler.setFormatter(formatter)
+    logger.addHandler(console_handler)
+    
+    return logger
