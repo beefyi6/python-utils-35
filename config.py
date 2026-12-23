@@ -1,39 +1,44 @@
 import json
 import os
+import logging
 
 DEFAULT_CONFIG = {
-    "cps": 10,
-    "hotkey": "f6",
-    "hold_time": 0.05,
-    "sound_enabled": False,
-    "randomization": 0.1
+    "interval": 0.1,
+    "button": "left",
+    "repeat": 0
 }
 
-class ConfigLoader:
-    def __init__(self, filepath="config.json"):
-        self.filepath = filepath
-        self.settings = DEFAULT_CONFIG.copy()
-        self.load()
+def load_config(filepath: str) -> dict:
+    """Loads and validates configuration from a JSON file."""
+    if not os.path.exists(filepath):
+        logging.warning(f"Config file {filepath} not found, using defaults.")
+        return DEFAULT_CONFIG
 
-    def load(self):
-        if os.path.exists(self.filepath):
-            try:
-                with open(self.filepath, "r") as f:
-                    user_data = json.load(f)
-                    self.settings.update(user_data)
-            except (json.JSONDecodeError, IOError):
-                pass
+    try:
+        with open(filepath, 'r') as f:
+            config = json.load(f)
+            
+        # Validate structure and data types
+        if not isinstance(config, dict):
+            raise ValueError("Config must be a JSON object.")
+            
+        validated = {
+            "interval": float(config.get("interval", 0.1)),
+            "button": str(config.get("button", "left")),
+            "repeat": int(config.get("repeat", 0))
+        }
+        
+        if validated["interval"] < 0.001:
+            raise ValueError("Interval too low, must be >= 0.001.")
+            
+        return validated
+        
+    except (json.JSONDecodeError, ValueError, TypeError) as e:
+        logging.error(f"Invalid configuration file: {e}. Using defaults.")
+        return DEFAULT_CONFIG
 
-    def save(self):
-        try:
-            with open(self.filepath, "w") as f:
-                json.dump(self.settings, f, indent=4)
-        except IOError:
-            pass
-
-    def get(self, key):
-        return self.settings.get(key, DEFAULT_CONFIG.get(key))
-
-    def set(self, key, value):
-        self.settings[key] = value
-        self.save()
+if __name__ == "__main__":
+    # Example usage for testing config integrity
+    logging.basicConfig(level=logging.INFO)
+    settings = load_config("settings.json")
+    print(f"Loaded settings: {settings}")
