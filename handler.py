@@ -1,30 +1,38 @@
-import json
-import os
-from typing import Dict, Any
+import time
+import threading
+from collections import deque
 
-CONFIG_FILE = 'clicker_data.json'
+class ClickHandler:
+    """Optimized click execution handler using task queuing."""
+    def __init__(self, interval=0.01):
+        self.interval = interval
+        self.queue = deque()
+        self.running = False
+        self._lock = threading.Lock()
 
-def save_click_profile(data: Dict[str, Any]) -> bool:
-    """Persists autoclicker coordinates and delay settings to disk."""
-    try:
-        with open(CONFIG_FILE, 'w') as f:
-            json.dump(data, f, indent=4)
-        return True
-    except (IOError, TypeError):
-        return False
+    def enqueue_click(self, x, y):
+        """Adds click coordinates to buffer for batch processing."""
+        self.queue.append((x, y))
 
-def load_click_profile() -> Dict[str, Any]:
-    """Retrieves stored click settings from the JSON configuration."""
-    if not os.path.exists(CONFIG_FILE):
-        return {"interval": 0.1, "coords": [0, 0], "enabled": False}
+    def _process_clicks(self):
+        """Executes queued clicks at fixed interval rate."""
+        while self.running:
+            if self.queue:
+                x, y = self.queue.popleft()
+                self._execute_native_click(x, y)
+            time.sleep(self.interval)
 
-    try:
-        with open(CONFIG_FILE, 'r') as f:
-            return json.load(f)
-    except (json.JSONDecodeError, IOError):
-        return {}
+    def _execute_native_click(self, x, y):
+        """Placeholder for system level click integration."""
+        pass
 
-def validate_profile(data: Dict[str, Any]) -> bool:
-    """Checks schema validity for clicker configuration dictionary."""
-    required = ['interval', 'coords', 'enabled']
-    return all(key in data for key in required) and isinstance(data['coords'], list)
+    def start(self):
+        if not self.running:
+            self.running = True
+            self._thread = threading.Thread(target=self._process_clicks, daemon=True)
+            self._thread.start()
+
+    def stop(self):
+        self.running = False
+        if hasattr(self, '_thread'):
+            self._thread.join()
