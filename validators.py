@@ -1,39 +1,48 @@
-def validate_click_interval(interval: float) -> float:
-    """Ensure click interval is within safe operational limits."""
-    try:
-        val = float(interval)
-    except (TypeError, ValueError):
-        raise ValueError("Click interval must be a valid number")
+from typing import Union, Optional
 
-    if val < 0.01:
-        return 0.01
-    if val > 60.0:
-        return 60.0
+def validate_interval(interval: Union[int, float]) -> float:
+    """Validate that the autoclicker interval is a positive number.
+
+    Args:
+        interval: Time in seconds between clicks.
+
+    Returns:
+        The validated interval as a float.
+
+    Raises:
+        ValueError: If interval is non-positive.
+    """
+    val = float(interval)
+    if val <= 0:
+        raise ValueError("Interval must be a positive number.")
     return val
-
 
 def validate_coordinates(x: int, y: int) -> tuple[int, int]:
-    """Validate screen coordinate inputs for the autoclicker."""
-    try:
-        coord_x = int(x)
-        coord_y = int(y)
-    except (TypeError, ValueError):
-        raise ValueError("Coordinates must be integers")
+    """Validate screen coordinate constraints.
 
-    if coord_x < 0 or coord_y < 0:
-        raise ValueError("Coordinates cannot be negative")
+    Args:
+        x: Horizontal coordinate.
+        y: Vertical coordinate.
 
-    return coord_x, coord_y
+    Returns:
+        A tuple of validated coordinates (x, y).
 
+    Raises:
+        ValueError: If coordinates are negative.
+    """
+    if x < 0 or y < 0:
+        raise ValueError("Coordinates cannot be negative.")
+    return (int(x), int(y))
 
-def validate_click_count(count: int) -> int:
-    """Validate total click repetitions."""
-    try:
-        val = int(count)
-    except (TypeError, ValueError):
-        raise ValueError("Click count must be an integer")
+def validate_iterations(iterations: Optional[int]) -> int:
+    """Validate click iteration counts.
 
-    if val < -1:
-        raise ValueError("Click count must be -1 (infinite) or positive")
+    Args:
+        iterations: Total number of clicks, or None for infinite.
 
-    return val
+    Returns:
+        The validated iteration count.
+    """
+    if iterations is None:
+        return -1
+    return max(0, int(iterations))
