@@ -1,40 +1,33 @@
-import json
-import os
-from typing import Dict, Any
+import time
+from functools import lru_cache
 
-def save_click_profile(profile_name: str, data: Dict[str, Any]) -> bool:
-    """Persist autoclicker configuration to a local JSON file."""
-    try:
-        directory = 'profiles'
-        if not os.path.exists(directory):
-            os.makedirs(directory)
-        
-        filepath = os.path.join(directory, f"{profile_name}.json")
-        with open(filepath, 'w') as f:
-            json.dump(data, f, indent=4)
-        return True
-    except (IOError, TypeError):
+@lru_cache(maxsize=128)
+def calculate_click_interval(cps: float) -> float:
+    """Converts clicks per second to interval in seconds."""
+    if cps <= 0:
+        return 1.0
+    return 1.0 / cps
+
+class ClickScheduler:
+    """Optimized timer for autoclick operations."""
+    def __init__(self):
+        self._last_tick = time.perf_counter()
+
+    def is_ready(self, interval: float) -> bool:
+        """Checks if the required interval has elapsed."""
+        now = time.perf_counter()
+        if now - self._last_tick >= interval:
+            self._last_tick = now
+            return True
         return False
 
-def load_click_profile(profile_name: str) -> Dict[str, Any]:
-    """Load autoclicker configuration from a local JSON file."""
-    filepath = os.path.join('profiles', f"{profile_name}.json")
-    if not os.path.exists(filepath):
-        return {}
-    
-    try:
-        with open(filepath, 'r') as f:
-            return json.load(f)
-    except (IOError, json.JSONDecodeError):
-        return {}
+def get_optimized_sleep(target_interval: float, drift: float = 0.001) -> None:
+    """Precise sleep using busy-wait for short intervals."""
+    start = time.perf_counter()
+    while time.perf_counter() - start < target_interval - drift:
+        time.sleep(0.0001)
 
-def validate_click_settings(settings: Dict[str, Any]) -> bool:
-    """Ensure required click parameters are present and valid."""
-    required_keys = {'interval', 'button', 'click_type'}
-    if not all(key in settings for key in required_keys):
-        return False
-    
-    if not isinstance(settings['interval'], (int, float)) or settings['interval'] < 0.01:
-        return False
-        
-    return True
+def format_execution_stats(clicks: int, duration: float) -> str:
+    """Returns formatted performance metric strings."""
+    rate = clicks / duration if duration > 0 else 0
+    return f"Performance: {rate:.2f} clicks/sec over {duration:.2f}s"
