@@ -1,38 +1,43 @@
 import time
-import threading
-from collections import deque
+import random
+from typing import Tuple
 
-class ClickHandler:
-    """Optimized click execution handler using task queuing."""
-    def __init__(self, interval=0.01):
-        self.interval = interval
-        self.queue = deque()
-        self.running = False
-        self._lock = threading.Lock()
+class InputHandler:
+    """
+    Handles coordinate manipulation and timing for human-like interactions.
+    """
 
-    def enqueue_click(self, x, y):
-        """Adds click coordinates to buffer for batch processing."""
-        self.queue.append((x, y))
+    def __init__(self, screen_res: Tuple[int, int] = (1920, 1080)):
+        self.screen_width, self.screen_height = screen_res
 
-    def _process_clicks(self):
-        """Executes queued clicks at fixed interval rate."""
-        while self.running:
-            if self.queue:
-                x, y = self.queue.popleft()
-                self._execute_native_click(x, y)
-            time.sleep(self.interval)
+    def calculate_jittered_pos(self, x: int, y: int, radius: int = 5) -> Tuple[int, int]:
+        """
+        Calculates a random coordinate within a small radius of the target.
+        """
+        offset_x = random.randint(-radius, radius)
+        offset_y = random.randint(-radius, radius)
+        
+        final_x = max(0, min(self.screen_width, x + offset_x))
+        final_y = max(0, min(self.screen_height, y + offset_y))
+        
+        return final_x, final_y
 
-    def _execute_native_click(self, x, y):
-        """Placeholder for system level click integration."""
-        pass
+    def get_sleep_duration(self, base_delay: float, variance: float = 0.1) -> float:
+        """
+        Generates a randomized sleep duration to avoid detection.
+        """
+        low = base_delay * (1 - variance)
+        high = base_delay * (1 + variance)
+        return random.uniform(low, high)
 
-    def start(self):
-        if not self.running:
-            self.running = True
-            self._thread = threading.Thread(target=self._process_clicks, daemon=True)
-            self._thread.start()
+    def perform_action_pause(self, seconds: float = 0.5):
+        """
+        Suspends execution for a randomized period.
+        """
+        time.sleep(self.get_sleep_duration(seconds))
 
-    def stop(self):
-        self.running = False
-        if hasattr(self, '_thread'):
-            self._thread.join()
+    def is_within_bounds(self, x: int, y: int) -> bool:
+        """
+        Validates if coordinates are clickable on the current screen.
+        """
+        return 0 <= x <= self.screen_width and 0 <= y <= self.screen_height
