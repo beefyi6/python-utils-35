@@ -1,28 +1,27 @@
 class AutoclickerError(Exception):
-    """Base exception for all autoclicker-related errors."""
+    """Base exception for the python-utils-35 package."""
+    pass
+
+class HardwareInteractionError(AutoclickerError):
+    """Raised when input simulation fails at the OS level."""
     pass
 
 class ConfigurationError(AutoclickerError):
-    """Raised when the autoclicker configuration is invalid."""
-    def __init__(self, message: str, field: str) -> None:
-        super().__init__(f"Invalid configuration in '{field}': {message}")
-        self.field = field
+    """Raised when user-provided settings are invalid."""
+    pass
 
-class InputDeviceError(AutoclickerError):
-    """Raised when hardware input devices cannot be accessed."""
-    def __init__(self, device_name: str, reason: str) -> None:
-        super().__init__(f"Failed to access {device_name}: {reason}")
-        self.device_name = device_name
+class ProcessNotFoundError(AutoclickerError):
+    """Raised when target process for clicking is missing."""
+    pass
 
-class ExecutionTimeoutError(AutoclickerError):
-    """Raised when a click sequence exceeds allowed duration."""
-    def __init__(self, duration: float) -> None:
-        super().__init__(f"Action sequence exceeded timeout of {duration}s")
-        self.duration = duration
+def raise_if_none(value, message, exception_type=AutoclickerError):
+    """Utility to validate that a required object exists."""
+    if value is None:
+        raise exception_type(message)
 
-class CoordinateOutOfBoundsError(AutoclickerError):
-    """Raised when target coordinates fall outside screen bounds."""
-    def __init__(self, x: int, y: int) -> None:
-        super().__init__(f"Coordinates ({x}, {y}) are outside the active screen area")
-        self.x = x
-        self.y = y
+def validate_coordinate(x, y):
+    """Ensures coordinates are within reasonable display bounds."""
+    if not (isinstance(x, (int, float)) and isinstance(y, (int, float))):
+        raise ConfigurationError(f"Coordinates must be numeric, got {type(x)}, {type(y)}")
+    if x < 0 or y < 0:
+        raise ConfigurationError(f"Coordinates cannot be negative: {x}, {y}")
