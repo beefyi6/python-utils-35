@@ -1,37 +1,38 @@
 import time
+import functools
 import logging
 
-def validate_interval(interval):
-    """Ensures click interval is within safe bounds."""
-    if not isinstance(interval, (int, float)):
-        raise ValueError("Interval must be a numeric value.")
-    if interval < 0.01:
-        raise ValueError("Interval below 0.01s may cause instability.")
-    return True
+logger = logging.getLogger('python-utils-35')
 
-def run_autoclicker(interval, duration):
-    """
-    Main processing loop with input validation.
-    Executes clicks for a specified duration.
-    """
-    try:
-        validate_interval(interval)
-        if duration <= 0:
-            raise ValueError("Duration must be a positive integer.")
-        
-        logging.info(f"Starting autoclicker at {interval}s interval")
-        end_time = time.time() + duration
-        
-        while time.time() < end_time:
-            # Simulated click event
-            print("Click!")
-            time.sleep(interval)
-            
-    except ValueError as e:
-        logging.error(f"Validation failed: {e}")
-    except Exception as e:
-        logging.error(f"Unexpected error during execution: {e}")
+def retry_operation(retries=3, delay=1.0, backoff=2.0, exceptions=(Exception,)):
+    """Decorator implementing exponential backoff retry logic for network operations."""
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            current_delay = delay
+            for attempt in range(1, retries + 1):
+                try:
+                    return func(*args, **kwargs)
+                except exceptions as e:
+                    if attempt == retries:
+                        logger.error(f"Operation '{func.__name__}' failed after {retries} attempts. Error: {e}")
+                        raise
+                    
+                    logger.warning(f"Attempt {attempt}/{retries} for '{func.__name__}' failed: {e}. Retrying in {current_delay}s...")
+                    time.sleep(current_delay)
+                    current_delay *= backoff
+            return None
+        return wrapper
+    return decorator
 
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    run_autoclicker(0.1, 5)
+class NetworkOperationManager:
+    """Context manager and handler for executing robust network tasks in autoclicker sync."""
+    def __init__(self, default_retries: int = 3):
+        self.default_retries = default_retries
+
+    @retry_operation(retries=3, delay=0.5)
+    def send_telemetry(self, endpoint: str, data: dict) -> bool:
+        # Simulate network operation for autoclicker metrics
+        if not endpoint:
+            raise ValueError("Invalid endpoint provided")
+        return True
