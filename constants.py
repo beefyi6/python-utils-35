@@ -1,17 +1,23 @@
-"""Constants and configuration values for the autoclicker."""
+class AutoclickerConstants:
+    DEFAULT_CPS = 10
+    MAX_CPS = 100
+    MIN_CPS = 1
+    DEFAULT_HOTKEY = 'F6'
+    TOGGLE_HOTKEY = 'F7'
+    MOUSE_BUTTON_LEFT = 'left'
+    MOUSE_BUTTON_RIGHT = 'right'
+    MOUSE_BUTTON_MIDDLE = 'middle'
+    CONFIG_FILE_NAME = 'autoclicker_config.json'
+    MAX_RECORDING_ACTIONS = 10000
 
-from typing import Final
+    @classmethod
+    def get_valid_buttons(cls) -> list[str]:
+        return [
+            cls.MOUSE_BUTTON_LEFT,
+            cls.MOUSE_BUTTON_RIGHT,
+            cls.MOUSE_BUTTON_MIDDLE,
+        ]
 
-DEFAULT_DELAY: Final[float] = 0.1
-MIN_DELAY: Final[float] = 0.001
-MAX_DELAY: Final[float] = 60.0
-
-DEFAULT_BUTTON: Final[str] = "left"
-VALID_BUTTONS: Final[tuple[str, ...]] = ("left", "right", "middle")
-
-DEFAULT_ITERATIONS: Final[int] = 0
-
-CONFIG_FILE_NAME: Final[str] = "autoclicker_config.json"
-LOG_FILE_NAME: Final[str] = "autoclicker.log"
-
-DEFAULT_HOTKEY: Final[str] = "f6"
+    @classmethod
+    def validate_cps(cls, cps: int) -> int:
+        return max(cls.MIN_CPS, min(cps, cls.MAX_CPS))
