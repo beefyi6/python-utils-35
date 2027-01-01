@@ -1,55 +1,31 @@
-import random
-import time
-import pyautogui
+import json
+import os
+from typing import Dict, Any
 
-# Configure pyautogui safety settings
-pyautogui.FAILSAFE = True
+CONFIG_PATH = "clicker_data.json"
 
-def get_random_offset(radius: int = 3) -> int:
-    """Generates a small integer offset for mouse positions to simulate human variance."""
-    return random.randint(-radius, radius)
+def load_clicker_profile(profile_name: str) -> Dict[str, Any]:
+    """Reads click settings from the local storage file."""
+    if not os.path.exists(CONFIG_PATH):
+        return {"interval": 0.1, "button": "left", "enabled": False}
 
-def human_delay(min_ms: int = 150, max_ms: int = 600):
-    """Simulates human-like pause between automated actions."""
-    delay_seconds = random.uniform(min_ms / 1000.0, max_ms / 1000.0)
-    time.sleep(delay_seconds)
+    with open(CONFIG_PATH, "r") as f:
+        data = json.load(f)
+        return data.get(profile_name, {})
 
-def move_and_click(x: int, y: int, jitter: int = 2):
-    """
-    Moves mouse to target coordinates with slight jitter and performs a click.
+def save_clicker_profile(profile_name: str, settings: Dict[str, Any]) -> None:
+    """Persists current autoclicker configuration to disk."""
+    data = {}
+    if os.path.exists(CONFIG_PATH):
+        with open(CONFIG_PATH, "r") as f:
+            data = json.load(f)
+
+    data[profile_name] = settings
     
-    Args:
-        x: target horizontal coordinate
-        y: target vertical coordinate
-        jitter: maximum pixel offset from the exact point
-    """
-    target_x = x + get_random_offset(jitter)
-    target_y = y + get_random_offset(jitter)
+    with open(CONFIG_PATH, "w") as f:
+        json.dump(data, f, indent=4)
 
-    # Use a varied duration for movement to appear more natural
-    move_duration = random.uniform(0.15, 0.45)
-    pyautogui.moveTo(target_x, target_y, duration=move_duration)
-    
-    # Small delay before the actual click event to simulate reaction time
-    human_delay(50, 150)
-    pyautogui.click()
-
-def click_sequence(points: list, repeat: int = 1):
-    """
-    Executes a sequence of clicks on a list of (x, y) tuples.
-    
-    Args:
-        points: List of coordinate tuples
-        repeat: Number of times to repeat the entire sequence
-    """
-    for _ in range(repeat):
-        for pt in points:
-            if not isinstance(pt, (tuple, list)) or len(pt) < 2:
-                continue
-            move_and_click(pt[0], pt[1])
-            human_delay(400, 1200)
-
-if __name__ == "__main__":
-    # Basic usage example for coordinate-based automation
-    sample_points = [(500, 500), (600, 400)]
-    print("Utility library loaded. Safe-mode enabled (move mouse to corner to abort).")
+def validate_settings(settings: Dict[str, Any]) -> bool:
+    """Ensures interval is within safety boundaries."""
+    interval = settings.get("interval", 1.0)
+    return isinstance(interval, (int, float)) and interval >= 0.01
