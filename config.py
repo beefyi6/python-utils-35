@@ -1,36 +1,40 @@
 import json
 import os
+from typing import Dict, Any
 
 DEFAULT_CONFIG = {
-    "interval": 0.1,
-    "button": "left",
-    "repeat": 0,
-    "hotkey": "f6"
+    "cps": 10,
+    "hotkey": "f6",
+    "hold_duration": 0.05,
+    "randomization": 0.02,
+    "toggle_mode": True
 }
 
-def load_config(filepath: str = "config.json") -> dict:
-    """
-    Loads configuration from a JSON file, falling back
-    to default settings if the file is missing.
-    """
-    if not os.path.exists(filepath):
-        return DEFAULT_CONFIG.copy()
+class ConfigManager:
+    def __init__(self, filename: str = "autoclicker_config.json") -> None:
+        self.filename = filename
+        self.config: Dict[str, Any] = DEFAULT_CONFIG.copy()
+        self.load_config()
 
-    try:
-        with open(filepath, "r") as f:
-            user_config = json.load(f)
-            # Merge user config with defaults
-            return {**DEFAULT_CONFIG, **user_config}
-    except (json.JSONDecodeError, IOError):
-        return DEFAULT_CONFIG.copy()
+    def load_config(self) -> None:
+        if os.path.exists(self.filename):
+            try:
+                with open(self.filename, "r") as f:
+                    user_data = json.load(f)
+                    self.config.update(user_data)
+            except (json.JSONDecodeError, IOError):
+                pass
 
-def save_config(config: dict, filepath: str = "config.json") -> bool:
-    """
-    Persists the current configuration to disk.
-    """
-    try:
-        with open(filepath, "w") as f:
-            json.dump(config, f, indent=4)
-        return True
-    except IOError:
-        return False
+    def save_config(self) -> None:
+        try:
+            with open(self.filename, "w") as f:
+                json.dump(self.config, f, indent=4)
+        except IOError:
+            pass
+
+    def get(self, key: str) -> Any:
+        return self.config.get(key, DEFAULT_CONFIG.get(key))
+
+    def set(self, key: str, value: Any) -> None:
+        self.config[key] = value
+        self.save_config()
