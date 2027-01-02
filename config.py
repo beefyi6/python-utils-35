@@ -1,40 +1,46 @@
 import json
 import os
-from typing import Dict, Any
 
-DEFAULT_CONFIG = {
-    "cps": 10,
-    "hotkey": "f6",
-    "hold_duration": 0.05,
-    "randomization": 0.02,
-    "toggle_mode": True
+DEFAULT_SETTINGS = {
+    "click_interval": 0.1,
+    "mouse_button": "left",
+    "hotkey_toggle": "f6",
+    "randomize_delay": True,
+    "max_clicks": 0,
+    "burst_mode": False
 }
 
-class ConfigManager:
-    def __init__(self, filename: str = "autoclicker_config.json") -> None:
-        self.filename = filename
-        self.config: Dict[str, Any] = DEFAULT_CONFIG.copy()
-        self.load_config()
+class ConfigHandler:
+    def __init__(self, config_path="settings.json"):
+        self.config_path = config_path
+        self.settings = DEFAULT_SETTINGS.copy()
 
-    def load_config(self) -> None:
-        if os.path.exists(self.filename):
-            try:
-                with open(self.filename, "r") as f:
-                    user_data = json.load(f)
-                    self.config.update(user_data)
-            except (json.JSONDecodeError, IOError):
-                pass
+    def fetch_config(self):
+        """Retrieves settings from file or creates defaults if missing."""
+        if not os.path.exists(self.config_path):
+            self._persist_defaults()
+            return self.settings
 
-    def save_config(self) -> None:
         try:
-            with open(self.filename, "w") as f:
-                json.dump(self.config, f, indent=4)
-        except IOError:
+            with open(self.config_path, 'r') as file:
+                loaded_data = json.load(file)
+                # Update settings with file values to ensure new keys exist
+                self.settings.update(loaded_data)
+        except (json.JSONDecodeError, OSError):
+            # Silently fallback to defaults if file is corrupted
+            pass
+        return self.settings
+
+    def _persist_defaults(self):
+        """Writes the current default settings to a JSON file for persistence."""
+        try:
+            with open(self.config_path, 'w') as file:
+                json.dump(self.settings, file, indent=4)
+        except OSError:
             pass
 
-    def get(self, key: str) -> Any:
-        return self.config.get(key, DEFAULT_CONFIG.get(key))
-
-    def set(self, key: str, value: Any) -> None:
-        self.config[key] = value
-        self.save_config()
+if __name__ == "__main__":
+    # Example usage for testing purposes
+    handler = ConfigHandler()
+    active_settings = handler.fetch_config()
+    print(f"Loaded settings: {active_settings}")
